@@ -1,0 +1,31 @@
+# Reusable by a tool repository once this one is published:
+#   jobs: { ci: { uses: <owner>/<repo>/.github/workflows/tool-ci.yml@main } }
+name: tool-ci
+on:
+  workflow_call:
+    inputs:
+      convention_repository:
+        type: string
+        default: emoubarak/saddlery
+      lint_paths:
+        description: files ruff would not find by itself, such as an extensionless command
+        type: string
+        default: ""
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.convention_repository }}
+          path: .convention
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install ruff && ruff check --exclude .convention . ${{ inputs.lint_paths }}
+      - run: python -m unittest discover -s tests -v
+      - run: python .convention/bin/convention-check .

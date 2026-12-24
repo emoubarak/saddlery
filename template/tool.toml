@@ -1,0 +1,6 @@
+name = "mytool"
+summary = "One sentence saying what it does and for whom."
+command = "mytool"
+skill = "skills/mytool"
+approvals = false
+engine = false

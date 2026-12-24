@@ -1,0 +1,470 @@
+#!/usr/bin/env python3
+"""saddlery: pick tools, install them side by side, check them, update them with a rollback.
+
+A convenience only: every tool also installs on its own. Derived from harness-kit (identity, tailnet only on request,
+doctor, update that goes back when the checks turn red, never over your files).
+
+    saddlery list | add TOOL | remove TOOL | doctor [TOOL] | update [TOOL] [--preview] [--tag T]
+    saddlery approvals [list | decide TOOL ID approve|reject]
+    saddlery identity [--name N] [--language L] [--tailnet-refresh | --no-tailnet] | address
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+SUITE = "saddlery"  # the only place the name is written in code; folders and variables derive from it
+ROOT = Path(__file__).resolve().parent.parent
+LOCAL = "127.0.0.1"
+
+
+def say(message: str = "") -> None:
+    print(message, flush=True)
+
+
+class Stop(Exception):
+    def __init__(self, message: str, code: int = 1):
+        super().__init__(message)
+        self.code = code
+
+
+def env_path(variable: str, default: str) -> Path:
+    return Path(os.environ.get(variable) or Path(os.environ.get("HOME") or Path.home()) / default)
+
+
+def config_home() -> Path:
+    return env_path("XDG_CONFIG_HOME", ".config")
+
+
+def state_file() -> Path:
+    return env_path("XDG_STATE_HOME", ".local/state") / SUITE / "state.json"
+
+
+def tools_dir() -> Path:
+    return Path(os.environ.get(f"{SUITE.upper()}_TOOLS_DIR") or env_path("XDG_DATA_HOME", ".local/share") / SUITE)
+
+
+def bin_dir() -> Path:
+    return env_path("HOME", "") / ".local" / "bin"
+
+
+def installed() -> dict:
+    try:
+        return json.loads(state_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save(state: dict) -> None:
+    state_file().parent.mkdir(parents=True, exist_ok=True)
+    state_file().write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
+
+
+def catalog() -> dict:
+    """catalog.toml of this repository, completed or replaced by the owner's ~/.config/<suite>/catalog.toml."""
+    tools: dict = {}
+    for path in (ROOT / "catalog.toml", config_home() / SUITE / "catalog.toml"):
+        if path.exists():
+            tools.update(tomllib.loads(path.read_text(encoding="utf-8")).get("tools", {}))
+    return tools
+
+
+def manifest(clone: Path) -> dict:
+    try:
+        data = tomllib.loads((clone / "tool.toml").read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise Stop(f"{clone}: unreadable tool.toml ({error})") from error
+    if not data.get("name") or not data.get("command"):
+        raise Stop(f"{clone}: tool.toml needs name and command")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", data["name"]):
+        raise Stop(f"{clone}: invalid tool name {data['name']!r}")
+    command = (clone / data["command"]).resolve()
+    if clone.resolve() not in command.parents or not command.is_file():
+        raise Stop(f"{clone}: command {data['command']!r} is not a file of the repository")
+    return data
+
+
+def git(clone: Path, *args: str) -> subprocess.CompletedProcess:
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_MERGE_AUTOEDIT="no")
+    return subprocess.run(["git", "-C", str(clone), *args], capture_output=True, text=True, env=env)
+
+
+def run_tool(clone: Path, *args: str, capture: bool = False) -> subprocess.CompletedProcess:
+    command = str(clone / manifest(clone)["command"])
+    return subprocess.run([command, *args], capture_output=capture, text=True, timeout=600)
+
+
+def link(source: Path, target: Path) -> str:
+    """Symlink, never over something that is not already our link."""
+    if target.is_symlink() and Path(os.path.realpath(target)) == source.resolve():
+        return f"  {target} already linked"
+    if target.exists() or target.is_symlink():
+        return f"  kept {target} (exists and is not ours): run {source} directly"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.symlink_to(source)
+    return f"  linked {target}"
+
+
+def unlink(target: Path, clone: Path) -> None:
+    if target.is_symlink() and clone.resolve() in Path(os.path.realpath(target)).parents:
+        target.unlink()
+        say(f"  removed {target}")
+
+
+def entry(name: str) -> tuple[Path, dict]:
+    record = installed().get(name)
+    if not record:
+        raise Stop(f"{name} is not installed (`{SUITE} add {name}`)")
+    return Path(record["clone"]), record
+
+
+# --- tools ------------------------------------------------------------------------------------------------------------
+
+def cmd_list(a) -> int:
+    have = installed()
+    for name, info in sorted({**catalog(), **{n: {} for n in have if n not in catalog()}}.items()):
+        state = "installed" if name in have else ("available" if info.get("url") else "not published")
+        say(f"{name:22} {state:14} {info.get('description', '')}")
+    return 0
+
+
+def cmd_add(a) -> int:
+    if a.tool in installed():
+        raise Stop(f"{a.tool} is already installed (`{SUITE} update {a.tool}`)")
+    url = a.url or catalog().get(a.tool, {}).get("url")
+    if not url:
+        raise Stop(f"{a.tool}: unknown or not published (`{SUITE} list`, or give --url)")
+    clone = Path(a.dir).expanduser() if a.dir else tools_dir() / a.tool
+    if not (clone / ".git").exists():
+        if clone.exists() and any(clone.iterdir()):
+            raise Stop(f"{clone} exists and is not a git clone: choose another folder with --dir")
+        done = subprocess.run(["git", "clone", "--quiet", url, str(clone)], capture_output=True, text=True,
+                              env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+        if done.returncode != 0:
+            raise Stop(f"git clone failed: {done.stderr.strip()}")
+        say(f"  cloned into {clone}")
+    data = manifest(clone)
+    if data["name"] != a.tool:
+        raise Stop(f"the repository says it is '{data['name']}', not '{a.tool}'")
+    record = {"clone": str(clone.resolve()), "links": []}
+    command = bin_dir() / data["name"]
+    say(link(clone.resolve() / data["command"], command))
+    record["links"].append(str(command))
+    if data.get("skill"):
+        for folder in a.skills_dir or [str(env_path("HOME", "") / ".agents" / "skills")]:
+            target = Path(folder).expanduser() / Path(data["skill"]).name
+            say(link(clone.resolve() / data["skill"], target))
+            record["links"].append(str(target))
+    if run_tool(clone, "install").returncode != 0:
+        raise Stop(f"`{a.tool} install` failed (see above). Not recorded as installed.", 4)
+    save({**installed(), a.tool: record})
+    if str(bin_dir()) not in os.environ.get("PATH", "").split(os.pathsep):
+        say(f"  {bin_dir()} is not on your PATH")
+    say(f"{a.tool} installed. Check it: {SUITE} doctor {a.tool}")
+    return 0
+
+
+def cmd_remove(a) -> int:
+    clone, record = entry(a.tool)
+    if clone.is_dir():
+        if run_tool(clone, "uninstall", *(["--purge"] if a.purge else [])).returncode != 0:
+            raise Stop(f"`{a.tool} uninstall` failed; nothing else was removed", 4)
+    for target in record.get("links", []):
+        unlink(Path(target), clone)
+    state = installed()
+    state.pop(a.tool, None)
+    save(state)
+    say(f"{a.tool} removed. The clone stays in {clone}.")
+    return 0
+
+
+def checks(clone: Path) -> list[dict]:
+    """A tool's doctor results; a doctor that does not run is itself a failure."""
+    try:
+        return json.loads(run_tool(clone, "doctor", "--json", capture=True).stdout)
+    except (Stop, OSError, ValueError, subprocess.TimeoutExpired) as error:
+        return [{"status": "failure", "name": "doctor", "detail": f"does not run: {error}"[:200]}]
+
+
+def cmd_doctor(a) -> int:
+    names = [a.tool] if a.tool else sorted(installed())
+    results = []
+    for name in names:
+        clone, _ = entry(name)
+        results += [(name, r) for r in checks(clone)]
+    for name, r in results:
+        say(f"[{r['status']}] {name} {r['name']}: {r['detail']}")
+    failures = sum(r["status"] == "failure" for _, r in results)
+    say(f"{failures} failure(s)." if failures else ("No failure." if names else "Nothing installed."))
+    return 1 if failures else 0
+
+
+# --- update -----------------------------------------------------------------------------------------------------------
+
+def state_files(clone: Path, name: str) -> list[Path]:
+    """What a rollback must put back exactly: the tool's config, its secrets and its systemd user units."""
+    path = run_tool(clone, "config", "--path", capture=True).stdout.strip()
+    files = [Path(path), Path(path).parent / "secrets.env"] if path else []
+    unit_folder = config_home() / "systemd" / "user"
+    return files + sorted(p for p in unit_folder.glob(f"{name}*") if p.is_file() and not p.is_symlink())
+
+
+def units_written_by(name: str) -> set:
+    """Unit files carrying the tool's own mark (never another tool's, whatever its name starts with)."""
+    found = set()
+    for path in (config_home() / "systemd" / "user").glob("*"):
+        if path.is_file() and not path.is_symlink():
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                if handle.readline().startswith(f"# written by `{name} install`"):
+                    found.add(path)
+    return found
+
+
+def reload_and_restart(clone: Path) -> None:
+    """Make systemd read the units as they now are, and move long-running services to the code now in place."""
+    if not shutil.which("systemctl"):
+        return
+    subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
+    try:
+        rows = json.loads(run_tool(clone, "status", "--json", capture=True).stdout)["units"]
+        services = [r["unit"] for r in rows if r["unit"].endswith(".service")]
+    except (Stop, OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        say("  could not list its services: restart them yourself")
+        return
+    if services:
+        subprocess.run(["systemctl", "--user", "try-restart", *services], capture_output=True)
+
+
+def failing(clone: Path) -> set:
+    return {r["name"] for r in checks(clone) if r["status"] == "failure"}
+
+
+def update_one(name: str, tag: str | None, preview: bool) -> int:
+    clone, _ = entry(name)
+    say(f"=== {name} ({clone})")
+    if git(clone, "symbolic-ref", "-q", "HEAD").returncode != 0:
+        raise Stop(f"{name}: detached HEAD, switch back to a branch first", 2)
+    dirty = git(clone, "status", "--porcelain", "--untracked-files=no").stdout.strip()
+    if dirty:
+        raise Stop(f"{name}: tracked files are modified, nothing touched:\n{dirty}", 2)
+    refs = [f"+refs/tags/{tag}:refs/incoming/{tag}"] if tag else []
+    fetched = git(clone, "fetch", "--quiet", "--no-tags", "origin", *refs)
+    if fetched.returncode != 0:
+        raise Stop(f"{name}: git fetch failed: {fetched.stderr.strip()}")
+    wanted = f"refs/incoming/{tag}^{{commit}}" if tag else "@{upstream}"
+    target = git(clone, "rev-parse", "--verify", "--quiet", wanted).stdout.strip()
+    if not target:
+        raise Stop(f"{name}: {tag or 'upstream branch'} not found")
+    old = git(clone, "rev-parse", "HEAD").stdout.strip()
+    if git(clone, "merge-base", "--is-ancestor", target, "HEAD").returncode == 0:
+        say(f"Already up to date ({old[:9]}).")
+        return 0
+    say(f"Incoming ({old[:9]} -> {target[:9]}):")
+    say(git(clone, "log", "--oneline", "--no-decorate", "-n", "30", f"HEAD..{target}").stdout.rstrip())
+    say(git(clone, "diff", "--stat", f"HEAD...{target}").stdout.rstrip())
+    if preview:
+        say("Preview only: nothing was changed.")
+        return 0
+
+    baseline = failing(clone)
+    folder = Path(tempfile.mkdtemp(prefix=f"{SUITE}-{name}-"))  # mode 0700: copies may hold secrets
+    kept = []
+    for i, path in enumerate(state_files(clone, name)):
+        copy = folder / str(i) if path.is_file() else None
+        if copy:
+            shutil.copy2(path, copy)
+        kept.append((path, copy))
+    units_before = units_written_by(name)
+
+    def roll_back(reason: str) -> int:
+        say(f"ROLLBACK: {reason}")
+        git(clone, "merge", "--abort")
+        if git(clone, "reset", "--hard", old).returncode != 0:
+            say(f"git reset failed: restore {clone} to {old} by hand. Copies are in {folder}.")
+            return 4
+        run_tool(clone, "install")
+        for path, copy in kept:  # after install: the exact files of before, not what it rebuilds
+            if copy:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(copy, path)
+            elif path.is_file():
+                path.unlink()
+        added = units_written_by(name) - units_before
+        if added and shutil.which("systemctl"):
+            subprocess.run(["systemctl", "--user", "disable", "--now", *sorted(p.name for p in added)],
+                           capture_output=True)
+        for path in added:
+            path.unlink()
+        reload_and_restart(clone)
+        shutil.rmtree(folder, ignore_errors=True)
+        say(f"{name} is back at {old[:9]}. The faulty version is {target[:9]}: tell its author.")
+        return 3
+
+    try:
+        merged = git(clone, "merge", "--no-edit", target)
+        if merged.returncode != 0:
+            return roll_back(f"git refused the merge: {(merged.stderr or merged.stdout).strip()[:300]}")
+        if run_tool(clone, "install").returncode != 0:
+            return roll_back("`install` failed")
+        new = failing(clone) - baseline
+        if new:
+            return roll_back("new failing checks: " + ", ".join(sorted(new)))
+    except BaseException as error:  # Ctrl-C included: never leave a half-checked version in place
+        code = roll_back(f"interrupted ({type(error).__name__}: {error})")
+        if not isinstance(error, Exception):
+            raise
+        return code
+    reload_and_restart(clone)
+    shutil.rmtree(folder, ignore_errors=True)
+    if baseline:
+        say(f"Already failing before the update: {', '.join(sorted(baseline))}")
+    say(f"{name} updated to {target[:9]}, no new failure.")
+    return 0
+
+
+def cmd_update(a) -> int:
+    names = [a.tool] if a.tool else sorted(installed())
+    code = 0
+    for name in names:
+        try:
+            code = max(code, update_one(name, a.tag, a.preview))
+        except Stop as error:
+            say(f"{SUITE}: {error}")
+            code = max(code, error.code)
+    return code
+
+
+# --- approvals: one inbox made of each tool's own verbs ---------------------------------------------------------------
+
+def cmd_approvals(a) -> int:
+    if a.action == "decide":
+        if not (a.tool and a.id and a.decision):
+            raise Stop("usage: approvals decide TOOL ID approve|reject", 2)
+        clone, _ = entry(a.tool)
+        return run_tool(clone, "approvals", "decide", a.id, a.decision).returncode
+    pending, code = [], 0
+    for name in sorted(installed()):
+        clone, _ = entry(name)
+        try:
+            if not manifest(clone).get("approvals"):
+                continue
+            items = json.loads(run_tool(clone, "approvals", "list", "--json", capture=True).stdout)
+            pending += [{"tool": name, **item} for item in items if item["status"] == "pending"]
+        except (Stop, OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
+            print(f"{SUITE}: {name}: cannot list approvals ({type(error).__name__})", file=sys.stderr)
+            code = 1
+    if a.json:
+        say(json.dumps(pending))
+    else:
+        for item in pending:
+            say(f"{item['tool']} {item['id']}: {item['title']}")
+        if not pending:
+            say("Nothing waiting.")
+    return code
+
+
+# --- identity ---------------------------------------------------------------------------------------------------------
+
+def identity_file() -> Path:
+    return config_home() / SUITE / "identity.toml"
+
+
+def identity() -> dict:
+    try:
+        return tomllib.loads(identity_file().read_text(encoding="utf-8"))
+    except OSError:
+        return {}
+    except tomllib.TOMLDecodeError as error:
+        raise Stop(f"{identity_file()}: {error}", 2) from error
+
+
+def tailscale(*args: str) -> str:
+    if not shutil.which("tailscale"):
+        return ""
+    try:
+        done = subprocess.run(["tailscale", *args], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return done.stdout if done.returncode == 0 else ""
+
+
+def cmd_identity(a) -> int:
+    """The tailnet is recorded only on request: this machine may sit in somebody else's."""
+    current = identity()
+    values = dict(current)
+    values.update({k: v for k, v in (("name", a.name), ("language", a.language)) if v is not None})
+    values.setdefault("host", socket.gethostname())
+    if a.tailnet_refresh or a.no_tailnet:
+        words = [] if a.no_tailnet else tailscale("ip", "-4").split()
+        if words and re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", words[0]):
+            values["tailnet_ip"] = words[0]
+        else:
+            values.pop("tailnet_ip", None)
+    if values != current:
+        path = identity_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists():
+            number = 1
+            while (backup := path.with_name(f"{path.name}.bak-{number}")).exists():
+                number += 1
+            shutil.copy2(path, backup)
+        lines = [f"{k} = {json.dumps(str(v), ensure_ascii=False)}" for k, v in values.items()]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    for key, value in values.items():
+        say(f"{key}: {value}")
+    return 0
+
+
+def cmd_address(a) -> int:
+    say(identity().get("tailnet_ip") or LOCAL)
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog=SUITE, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="command", required=True)
+    sub.add_parser("list", help="tools of the catalog and their state")
+    p = sub.add_parser("add", help="clone a tool, link its command and skill, run its install")
+    p.add_argument("tool")
+    p.add_argument("--url")
+    p.add_argument("--dir", help="where to clone (or an existing clone)")
+    p.add_argument("--skills-dir", action="append", help="skill folder of a harness; repeatable (~/.agents/skills)")
+    p = sub.add_parser("remove", help="run the tool's uninstall and remove our links")
+    p.add_argument("tool")
+    p.add_argument("--purge", action="store_true")
+    p = sub.add_parser("doctor", help="the tools' checks; exit 1 only on a failure")
+    p.add_argument("tool", nargs="?")
+    p = sub.add_parser("update", help="show, merge, check, go back if a new check fails")
+    p.add_argument("tool", nargs="?")
+    p.add_argument("--preview", action="store_true")
+    p.add_argument("--tag")
+    p = sub.add_parser("approvals", help="what installed tools wait for you to decide")
+    p.add_argument("action", nargs="?", default="list", choices=["list", "decide"])
+    p.add_argument("tool", nargs="?")
+    p.add_argument("id", nargs="?")
+    p.add_argument("decision", nargs="?", choices=["approve", "reject"])
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("identity", help="who this instance is; tailnet only on request")
+    p.add_argument("--name")
+    p.add_argument("--language")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--tailnet-refresh", action="store_true")
+    group.add_argument("--no-tailnet", action="store_true")
+    sub.add_parser("address", help="address to announce: the chosen tailnet one, else 127.0.0.1")
+    a = ap.parse_args(argv)
+    try:
+        return globals()[f"cmd_{a.command}"](a)
+    except Stop as error:
+        print(f"{SUITE}: {error}", file=sys.stderr)
+        return error.code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
