@@ -34,7 +34,7 @@ description = "Screenshot and probe a web page the way a phone sees it"
 url = "https://github.com/emoubarak/mobile-shot.git"
 
 [tools.model-router]
-description = "Send a task to the right model by rules you write"
+description = "Send a task to the right model, by rules you write or a decision model you pick"
 url = "https://github.com/emoubarak/model-router.git"
 
 [tools.routines]
