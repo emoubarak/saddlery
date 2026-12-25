@@ -55,8 +55,7 @@ Skills, plugins and commands that you or your agent call when needed.
 | Tool | What it does |
 |---|---|
 | [hindsight](https://github.com/emoubarak/hindsight) | Search what you told your agents, and turn repeated corrections into rules |
-| [claude-skill-router](https://github.com/emoubarak/claude-skill-router) | Suggest every skill that fits a prompt, by rules in your own words |
-| [model-router](https://github.com/emoubarak/model-router) | Send a task to the right model, by rules you write or a decision model you pick |
+| [prompt-router](https://github.com/emoubarak/prompt-router) | Pick the skills and the model each prompt needs, by your rules or a decision model |
 | [issue-triage](https://github.com/emoubarak/issue-triage) | Judges open GitHub issues against the current code, and can fix the simple ones with a coding agent |
 | [account-state-check](https://github.com/emoubarak/account-state-check) | A browser agent reads your staging app as a chosen account state, and the database gives the verdict |
 | [mobile-shot](https://github.com/emoubarak/mobile-shot) | Screenshot and probe a web page the way a phone sees it |
