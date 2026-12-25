@@ -62,7 +62,6 @@ Record, make, publish and follow.
 |---|---|
 | [camera-studio](https://github.com/emoubarak/camera-studio) | Recording studio in the browser: cameras, microphones, loop station, phone camera in OBS |
 | [prompter](https://github.com/emoubarak/prompter) | A full-screen teleprompter on your second monitor from a Markdown script |
-| [satisfying-physics](https://github.com/emoubarak/satisfying-physics) | Vertical satisfying physics videos with a sound on every hit |
 | [mashup](https://github.com/emoubarak/mashup) | The vocals of one song on the beat of another, mixed in a web page |
 | [guitar-tuner](https://github.com/emoubarak/guitar-tuner) | A guitar tuner for the Linux desktop, with a browser version |
 | [social-drafts](https://github.com/emoubarak/social-drafts) | Draft social posts per account with a model, and send only what a person approved |

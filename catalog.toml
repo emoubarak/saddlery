@@ -77,10 +77,6 @@ url = "https://github.com/emoubarak/prompter.git"
 description = "Scheduled AI tasks on systemd user timers, with a web page to read the runs and approve drafts before anything is published"
 url = "https://github.com/emoubarak/routines.git"
 
-[tools.satisfying-physics]
-description = "Vertical satisfying physics videos with a sound on every hit"
-url = "https://github.com/emoubarak/satisfying-physics.git"
-
 [tools.signal-bot]
 description = "A language-model bot for Signal groups, with an admin page, on any OpenAI-compatible engine"
 url = "https://github.com/emoubarak/signal-bot.git"
