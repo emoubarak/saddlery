@@ -60,7 +60,8 @@ updated with `git pull`; the installer adds checks and a rollback around it.
 - `~/.config/<name>/config.toml`. Two variables move it (dashes become underscores): `<NAME>_HOME` is a folder that
   holds `config.toml`, `secrets.env` and whatever else belongs to the instance; `<NAME>_CONFIG` names one config file
   and wins over `<NAME>_HOME`.
-- An owner's private instance is that folder. Units written by `install` keep the variables.
+- An owner's private instance is that folder. It can sit in the clone as `instance/`, listed in the tool's `.gitignore`,
+  and be versioned on its own. Units written by `install` keep the variables.
 - Secrets live apart, in `~/.config/<name>/secrets.env` (mode 600) or in the environment. Never in a versioned config.
 - A file the owner wrote is never overwritten.
 
