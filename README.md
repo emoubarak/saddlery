@@ -1,7 +1,17 @@
 # saddlery
 
-A convention for small self-hosted tools, and an optional installer for the ones that follow it. Each tool is its own
-repository and installs without any of this.
+<p align="center"><img src="docs/banner.svg" alt="saddlery: a convention for small self-hosted tools, and an optional installer" width="100%"></p>
+
+[![tests](https://github.com/emoubarak/saddlery/actions/workflows/ci.yml/badge.svg)](https://github.com/emoubarak/saddlery/actions/workflows/ci.yml)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+
+**Add small self-hosted tools for your coding agent one at a time, and get the old version back when an update breaks a check.**
+
+- **Nothing is locked in.** Each tool is its own repository and installs without saddlery.
+- **One set of commands.** Add, check, update and remove any tool that follows the [convention](docs/convention.md).
+- **Updates that undo themselves.** If `install` fails or a new check fails after the merge, the previous version comes back.
+
+<p align="center"><img src="docs/flow.svg" alt="saddlery add clones, links and installs; saddlery update shows, merges, checks and goes back on a new failure" width="90%"></p>
 
 ## Install
 
@@ -13,6 +23,11 @@ saddlery list
 saddlery add agent-sweep
 saddlery doctor
 ```
+
+## What it is
+
+A convention for small self-hosted tools, and an optional installer for the ones that follow it. Each tool is its own
+repository and installs without any of this.
 
 ## Use
 
