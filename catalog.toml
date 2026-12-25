@@ -25,6 +25,10 @@ url = "https://github.com/emoubarak/model-router.git"
 description = "Search what you told your agents, and turn repeated corrections into rules"
 url = "https://github.com/emoubarak/hindsight.git"
 
+[tools.content-board]
+description = "Plan, publish and follow what you post across projects and accounts, with comment replies you approve"
+url = "https://github.com/emoubarak/content-board.git"
+
 [tools.issue-triage]
 description = "Judges open GitHub issues against the current code, and can fix the simple ones with a coding agent"
 url = "https://github.com/emoubarak/issue-triage.git"

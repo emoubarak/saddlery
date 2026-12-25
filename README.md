@@ -62,6 +62,7 @@ They stay up, with a page to use them. Your agents can use them too.
 | [browser-agents](https://github.com/emoubarak/browser-agents) | Run online tasks on persistent, logged-in browsers, with a human for logins, captchas and final clicks |
 | [routines](https://github.com/emoubarak/routines) | Scheduled AI tasks on systemd user timers, with a web page to read the runs and approve drafts before anything is published |
 | [local-inference](https://github.com/emoubarak/local-inference) | Arbitrate one GPU and the host RAM between local LLMs served by llama-swap and everything else |
+| [content-board](https://github.com/emoubarak/content-board) | Plan, publish and follow what you post across projects and accounts, with comment replies you approve |
 
 Also an app, installed from its own README: [agentdesk](https://github.com/emoubarak/agentdesk), GitHub issues, a calendar and coding agent terminals in one page.
 
