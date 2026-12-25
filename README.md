@@ -1,6 +1,6 @@
 # saddlery
 
-<p align="center"><img src="docs/banner.svg" alt="saddlery: a convention for small self-hosted tools, and an optional installer" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="saddlery: a convention for small self-hosted tools, and an optional installer" width="640"></p>
 
 [![tests](https://github.com/emoubarak/saddlery/actions/workflows/ci.yml/badge.svg)](https://github.com/emoubarak/saddlery/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
@@ -11,11 +11,13 @@
 - **One set of commands.** Add, check, update and remove any tool that follows the [convention](docs/convention.md).
 - **Updates that undo themselves.** If `install` fails or a new check fails after the merge, the previous version comes back.
 
-<p align="center"><img src="docs/flow.svg" alt="saddlery add clones, links and installs; saddlery update shows, merges, checks and goes back on a new failure" width="90%"></p>
+- `saddlery add <tool>`: clone its own repository, link its command and skill, run its own `install`.
+- `saddlery update <tool>`: show the incoming commits, merge and run `install`, run its `doctor`, keep the new version if
+  no new check fails, otherwise go back to the old one.
 
 ## Install
 
-Linux, Python 3.11 or later, git. From a clone of this repository:
+Linux, Python 3.11 or later (standard library only), git. From a clone of this repository:
 
 ```sh
 ./install.sh
