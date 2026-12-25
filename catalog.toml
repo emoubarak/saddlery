@@ -40,7 +40,3 @@ url = "https://github.com/emoubarak/model-router.git"
 [tools.routines]
 description = "Scheduled AI tasks on systemd user timers, with a web page to read the runs and approve drafts before anything is published"
 url = "https://github.com/emoubarak/routines.git"
-
-[tools.voice-browser]
-description = "A Chromium side panel that carries out spoken or typed commands in your own signed-in browser"
-url = "https://github.com/emoubarak/voice-browser.git"

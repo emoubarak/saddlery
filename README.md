@@ -38,14 +38,13 @@ Tools that run, equip and watch coding and browser agents.
 
 ### Apps you run
 
-They stay up, with a page or an extension. Your agents can use them too.
+They stay up, with a page to use them. Your agents can use them too.
 
 | Tool | What it does |
 |---|---|
 | [browser-agents](https://github.com/emoubarak/browser-agents) | Run online tasks on persistent, logged-in browsers, with a human for logins, captchas and final clicks |
 | [routines](https://github.com/emoubarak/routines) | Scheduled AI tasks on systemd user timers, with a web page to read the runs and approve drafts before anything is published |
 | [local-inference](https://github.com/emoubarak/local-inference) | Arbitrate one GPU and the host RAM between local LLMs served by llama-swap and everything else |
-| [voice-browser](https://github.com/emoubarak/voice-browser) | A Chromium side panel that carries out spoken or typed commands in your own signed-in browser |
 
 Also an app, installed from its own README: [agentdesk](https://github.com/emoubarak/agentdesk), GitHub issues, a calendar and coding agent terminals in one page.
 
