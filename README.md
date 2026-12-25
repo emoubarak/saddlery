@@ -36,21 +36,32 @@ one you name (`[engine]`: a command line agent or any OpenAI-compatible endpoint
 
 Tools that run, equip and watch coding and browser agents.
 
+### Apps you run
+
+They stay up, with a page or an extension. Your agents can use them too.
+
 | Tool | What it does |
 |---|---|
 | [browser-agents](https://github.com/emoubarak/browser-agents) | Run online tasks on persistent, logged-in browsers, with a human for logins, captchas and final clicks |
-| [voice-browser](https://github.com/emoubarak/voice-browser) | A Chromium side panel that carries out spoken or typed commands in your own signed-in browser |
 | [routines](https://github.com/emoubarak/routines) | Scheduled AI tasks on systemd user timers, with a web page to read the runs and approve drafts before anything is published |
-| [issue-triage](https://github.com/emoubarak/issue-triage) | Judges open GitHub issues against the current code, and can fix the simple ones with a coding agent |
+| [local-inference](https://github.com/emoubarak/local-inference) | Arbitrate one GPU and the host RAM between local LLMs served by llama-swap and everything else |
+| [voice-browser](https://github.com/emoubarak/voice-browser) | A Chromium side panel that carries out spoken or typed commands in your own signed-in browser |
+
+Also an app, installed from its own README: [agentdesk](https://github.com/emoubarak/agentdesk), GitHub issues, a calendar and coding agent terminals in one page.
+
+### Add-ons for your agent
+
+Skills, plugins and commands that you or your agent call when needed.
+
+| Tool | What it does |
+|---|---|
 | [hindsight](https://github.com/emoubarak/hindsight) | Search what you told your agents, and turn repeated corrections into rules |
 | [claude-skill-router](https://github.com/emoubarak/claude-skill-router) | Suggest every skill that fits a prompt, by rules in your own words |
 | [model-router](https://github.com/emoubarak/model-router) | Send a task to the right model by rules you write |
-| [local-inference](https://github.com/emoubarak/local-inference) | Arbitrate one GPU and the host RAM between local LLMs served by llama-swap and everything else |
-| [agent-sweep](https://github.com/emoubarak/agent-sweep) | Clear what coding agents and browser automation leave behind on a Linux machine |
+| [issue-triage](https://github.com/emoubarak/issue-triage) | Judges open GitHub issues against the current code, and can fix the simple ones with a coding agent |
 | [account-state-check](https://github.com/emoubarak/account-state-check) | A browser agent reads your staging app as a chosen account state, and the database gives the verdict |
 | [mobile-shot](https://github.com/emoubarak/mobile-shot) | Screenshot and probe a web page the way a phone sees it |
-
-Also in this family, installed from its own README: [agentdesk](https://github.com/emoubarak/agentdesk), GitHub issues, a calendar and coding agent terminals in one page.
+| [agent-sweep](https://github.com/emoubarak/agent-sweep) | Clear what coding agents and browser automation leave behind on a Linux machine |
 
 ## Contents
 
