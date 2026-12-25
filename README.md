@@ -34,9 +34,7 @@ saddlery doctor
 None needs another, or saddlery: each README says how to install the tool alone. Those that call a language model take the
 one you name (`[engine]`: a command line agent or any OpenAI-compatible endpoint).
 
-### AI harness
-
-Run, equip and watch coding and browser agents.
+Tools that run, equip and watch coding and browser agents.
 
 | Tool | What it does |
 |---|---|
@@ -53,32 +51,6 @@ Run, equip and watch coding and browser agents.
 | [mobile-shot](https://github.com/emoubarak/mobile-shot) | Screenshot and probe a web page the way a phone sees it |
 
 Also in this family, installed from its own README: [agentdesk](https://github.com/emoubarak/agentdesk), GitHub issues, a calendar and coding agent terminals in one page.
-
-### Content, video and music
-
-Record, make, publish and follow.
-
-| Tool | What it does |
-|---|---|
-| [camera-studio](https://github.com/emoubarak/camera-studio) | Recording studio in the browser: cameras, microphones, loop station, phone camera in OBS |
-| [prompter](https://github.com/emoubarak/prompter) | A full-screen teleprompter on your second monitor from a Markdown script |
-| [mashup](https://github.com/emoubarak/mashup) | The vocals of one song on the beat of another, mixed in a web page |
-| [guitar-tuner](https://github.com/emoubarak/guitar-tuner) | A guitar tuner for the Linux desktop, with a browser version |
-| [social-drafts](https://github.com/emoubarak/social-drafts) | Draft social posts per account with a model, and send only what a person approved |
-| [content-board](https://github.com/emoubarak/content-board) | A self-hosted board that follows what a creator publishes, from one folder of plain files |
-
-### Your machine, from anywhere
-
-Self-hosted apps and remote access.
-
-| Tool | What it does |
-|---|---|
-| [hubdeck](https://github.com/emoubarak/hubdeck) | One window with a side bar that holds your self-hosted and local web apps |
-| [pocket-systemctl](https://github.com/emoubarak/pocket-systemctl) | A phone page to start, stop and restart systemd units and podman stacks and read their logs |
-| [project-inventory](https://github.com/emoubarak/project-inventory) | One page per project: where it runs, its accounts, renewal dates and what needs fixing |
-| [phone-remote](https://github.com/emoubarak/phone-remote) | Control your Android phones from a web browser |
-| [sunshine-gnome-virtual-display](https://github.com/emoubarak/sunshine-gnome-virtual-display) | A virtual monitor matching the Moonlight client, for Sunshine on GNOME Wayland |
-| [signal-bot](https://github.com/emoubarak/signal-bot) | A language-model bot for Signal groups, with an admin page, on any OpenAI-compatible engine |
 
 ## Contents
 
