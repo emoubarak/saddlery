@@ -1,15 +1,31 @@
+<div align="center">
+
 # saddlery
 
-<p align="center"><img src="docs/banner.svg" alt="saddlery: a convention for small self-hosted tools, and an optional installer" width="640"></p>
+**A vendor-agnostic Unix toolkit convention for small, self-hosted AI agent tools, with self-rolling-back updates.**
 
-[![tests](https://github.com/emoubarak/saddlery/actions/workflows/ci.yml/badge.svg)](https://github.com/emoubarak/saddlery/actions/workflows/ci.yml)
-![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+[![Tests](https://github.com/emoubarak/saddlery/actions/workflows/ci.yml/badge.svg)](https://github.com/emoubarak/saddlery/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-3a9bff)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3a9bff)
+![Zero Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-30d158)
+![Agnostic](https://img.shields.io/badge/harness-vendor%20agnostic-7c5cff)
 
-**Add small self-hosted tools for your coding agent one at a time, and get the old version back when an update breaks a check.**
+<p>
+  <a href="#install">Quick Start</a> ·
+  <a href="#use">Commands</a> ·
+  <a href="#tools">Tool Catalog</a> ·
+  <a href="docs/convention.md">Convention</a>
+</p>
 
-- **Nothing is locked in.** Each tool is its own repository and installs without saddlery.
-- **One set of commands.** Add, check, update and remove any tool that follows the [convention](docs/convention.md).
-- **Updates that undo themselves.** If `install` fails or a new check fails after the merge, the previous version comes back.
+</div>
+
+---
+
+**Add small self-hosted tools for any coding agent one at a time, and automatically roll back if an update breaks a health check.**
+
+- **Zero lock-in (harness or model):** every tool is a standalone repository using open `SKILL.md` specs and configurable `[engine]` endpoints (any CLI agent or OpenAI-compatible API).
+- **One command interface:** `add`, `doctor`, `update`, `remove`, and `approvals` across every tool following the [convention](docs/convention.md).
+- **Safe self-healing updates:** `saddlery update` merges incoming commits, runs `install` and `doctor`, and reverts automatically if any new check fails.
 
 - `saddlery add <tool>`: clone its own repository, link its command and skill, run its own `install`.
 - `saddlery update <tool>`: show the incoming commits, merge and run `install`, run its `doctor`, keep the new version if
