@@ -112,10 +112,16 @@ def check(repo: Path) -> tuple[list, list]:
     for required in ("LICENSE", "README.md"):
         if not (repo / required).is_file():
             errors.append(f"{required} is missing")
-    headings = re.findall(r"^##+\s+(.+?)\s*$", text_of(repo / "README.md"), re.M)
+    readme_text = text_of(repo / "README.md")
+    headings = re.findall(r"^##+\s+(.+?)\s*$", readme_text, re.M)
     absent = [s for s in README_SECTIONS if s not in headings]
     if absent:
         errors.append(f"README sections missing: {', '.join(absent)}")
+    for img in re.findall(r'!\[[^\]]*\]\(([^)\s]+)\)|<img[^>]+src=["\']([^"\']+)["\']', readme_text):
+        ref = (img[0] or img[1]).split("#", 1)[0].split("?", 1)[0]
+        if ref and not re.match(r"^(?:https?:|data:)", ref, re.I):
+            if not (repo / ref).is_file():
+                errors.append(f"README broken local image: {ref}")
     if manifest.get("skill"):
         check_skill(repo / manifest["skill"], errors)
     else:
